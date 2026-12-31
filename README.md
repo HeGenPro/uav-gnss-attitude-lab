@@ -1,8 +1,10 @@
 # 无人机北斗定位与摄像头接入
 
+[下载项目 ZIP](https://github.com/HeGenPro/uav-gnss-attitude-lab/archive/refs/heads/main.zip)　·　[项目展示图](docs/images/cover.jpg)　·　[查看全部图片](docs/images)
+
 课程项目从两个实际问题出发。第一，串口收到的定位数据如何变成可以检查的经纬度？第二，摄像头接通后，如何确认视频在连续更新？围绕这些问题，仓库提供一套可离线使用的定位解析练习，以及一个独立的四旋翼姿态仿真。
 
-**我在课程项目中担任组长，和团队完成了北斗卫星定位与摄像头连接。** 当时没有完成完整飞控。现存材料中有定位字段和部分程序截图，没有完整的原始工程。仓库里的解析器、浏览器预览和姿态控制代码均为后续复盘补写，所有展示用报文和曲线均为合成数据。
+**我在课程项目中担任组长，和团队完成了北斗卫星定位与摄像头连接。** 飞控未能在实机上完成闭环。现存材料中有定位字段和部分程序截图，没有完整的原始工程。仓库里的解析器、浏览器预览和姿态控制代码均为后续复盘补写，所有展示用报文和曲线均为合成数据。
 
 ![定位与相机接入、姿态控制仿真的技术示意](docs/images/architecture.png)
 
@@ -29,7 +31,7 @@
 | --- | --- | --- |
 | 卫星定位 | 获取定位信息，读取串口报文中的位置字段 | Python 和 JavaScript 两套 RMC 定位字段解析逻辑，异常帧与边界测试 |
 | 摄像头 | 完成连接，未留完整驱动和标定记录 | 浏览器授权后预览本机视频、显示分辨率、停止采集 |
-| 姿态控制 | 未完成完整飞控 | 互补滤波、串级控制、虚拟推力分配、扰动与测量故障实验 |
+| 姿态控制 | 未完成实机飞控 | 互补滤波、串级控制、虚拟推力分配、扰动与测量故障实验 |
 
 ## 01　如何判断一行定位数据能否采用
 
@@ -86,4 +88,3 @@ python -m unittest discover -v
 - [Trimble 的 RMC 字段定义](https://help.fieldsystems.trimble.com/r780/nmea0183-messages-rmc.htm) 与 [NMEA 消息通用字段](https://help.fieldsystems.trimble.com/sps/nmea0183-messages-common-message-elements.htm)
 - [MDN 的本地视频输入权限与 getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
 - [PX4 多旋翼控制回路图](https://docs.px4.io/main/en/flight_stack/controller_diagrams)
-
