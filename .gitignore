@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 本机回放导出、定位日志及视频不随项目提交
+*.csv
+*.nmea
+*.log
+*.jsonl
+*.mp4
+*.avi
+*.mov
+*.webm
+*.env
+private/
+captures/
+

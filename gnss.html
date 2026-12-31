@@ -1,0 +1,80 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>卫星定位与相机实验台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#19323c;font:16px/1.72 'Microsoft YaHei',sans-serif}main{max-width:990px;margin:auto;padding:30px 24px 60px}
+a,b,label{color:#006558}a{text-decoration:none}a:hover{text-decoration:underline}
+header{display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #c7dbd8;padding-bottom:15px}h1{margin:32px 0 0;font-size:clamp(26px,4vw,36px)}h2{font-size:20px;margin:0 0 14px}p{margin:8px 0 16px}section{margin-top:20px;border-radius:16px;background:white;padding:25px;border:1px solid #dce6e5}
+button{border:1px solid #a7c7c1;padding:9px 16px;font:bold 15px/1.5 'Microsoft YaHei';border-radius:9px;background:white;color:#0b5b54;cursor:pointer;margin:4px 5px 4px 0}
+button:hover,.primary{background:#006658;color:white}button:disabled{opacity:.5;cursor:default}small{font-size:14px;color:#516775}textarea{font:16px/1.5 Consolas,monospace;padding:13px;border:1px solid #b2c9c7;border-radius:8px;width:100%;resize:vertical}video{width:100%;max-height:330px;background:#153c46;border-radius:12px}output{font-size:26px;display:block;font-weight:700;overflow-wrap:anywhere}.result{padding:18px 20px;margin:15px 0 0;background:#e1f1ed;border-radius:10px}.err{background:#fff1df;color:#883b14}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}label{display:block;font-weight:bold}input[type=range]{display:block;accent-color:#007263;width:100%;margin:10px 0 15px}
+@media(max-width:650px){main{padding:16px}.grid{grid-template-columns:1fr;gap:0}section{padding:15px}button{font-size:14px;padding:8px}}
+body{background:#f3f6f8;color:#163349}header b{color:#007871;font:bold 13px/1.6 Consolas,monospace;letter-spacing:.13em}
+main{max-width:1050px;padding-top:22px}h1{margin-top:16px;font-size:clamp(25px,3vw,31px)}h2{font-size:18px}
+section{padding:21px 25px;border-radius:12px}textarea{margin-top:5px}output{font-size:clamp(21px,3vw,29px);font-variant-numeric:tabular-nums}
+#detail{color:#076c62;font-size:15px}.err #detail{color:#883b14}
+#calc{font:15px/1.5 Consolas,'Microsoft YaHei',sans-serif;padding:3px 0}.primary{background:#12354a}
+@media(max-width:650px){section{padding:15px}textarea{height:115px}}
+</style><main><header><b>FLIGHT LAB　 /　01</b><a href="attitude.html">姿态实验台 →</a></header><h1>卫星定位与相机实验台</h1>
+<p>本页使用合成的 NMEA 定位语句。可在断网状态下验证数据帧、换算坐标和预览本机视频。</p>
+<section><h2>01　从 RMC 语句得到十进制度</h2>
+<label for="msg">输入一条带校验的 NMEA RMC 语句</label>
+<textarea id="msg" rows="2" spellcheck="false" maxlength="154"></textarea>
+<button id="run" class="primary">解析</button><button id="reset">合成示例</button><button id="bad">模拟数据损坏</button><button id="void">模拟未定位</button><button id="south">南纬与西经</button>
+<div id="res" class="result" aria-live="polite"><output id="pos"></output><div id="detail"></div><div id="calc"></div></div>
+<p>先核对 $ 和 * 之间各 ASCII 字节的异或值，再看状态 A 或 V。纬度取前两位作度，经度取前三位，剩余为分。北纬、东经取正，南纬、西经取负。</p>
+<small>这里检查常用 RMC 的定位字段，不做时间同步或坐标系转换。GN 标识不足以证明只使用北斗。示例坐标与课程实际地点无关。</small></section>
+<section><h2>02　验证摄像头连接</h2>
+<p>此练习只测试浏览器可识别的视频设备。默认不申请设备权限。允许预览后观察画面是否随动作更新，再停止并重新连接。</p>
+<button class="primary" id="start">允许并预览本机摄像头</button><button id="stop" disabled>停止预览</button>
+<p id="stat" role="status">尚未启用。仅点击后请求权限，不录音、不保存、不上传。</p><video muted autoplay playsinline hidden></video>
+<small>若浏览器不允许本地文件访问相机，可用系统相机应用验证。采集到图像只验证输入，距离估计、跟踪和避障还需要额外的算法与测试。</small></section>
+<p><a href="rmc.py">Python 解析源码 ↗</a>　·　<a href="attitude.html">下一步　姿态实验台 →</a></p>
+<small>参考　<a href="https://help.fieldsystems.trimble.com/r780/nmea0183-messages-rmc.htm">Trimble RMC</a>　<a href="https://help.fieldsystems.trimble.com/sps/nmea0183-messages-common-message-elements.htm">NMEA 字段</a>　<a href="https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia">浏览器摄像头权限</a></small>
+</main><script>
+const $=id=>document.getElementById(id);
+function xor(x){return Array.from(x).reduce((v,c)=>v^c.charCodeAt(0),0).toString(16).padStart(2,'0').toUpperCase()}
+function sample(s='A',ns='N',ew='E'){
+ const b='GNRMC,120000.000,'+s+',1230.0000,'+ns+',04515.0000,'+ew+',0.0,0.0,010100,,,A';
+ return '$'+b+'*'+xor(b)
+}
+function coord(t,h,lat){
+ const n=lat?2:3,lim=lat?90:180;
+ if(!(lat?/^\d{4}(\.\d+)?$/:/^\d{5}(\.\d+)?$/).test(t)||!(lat?/^[NS]$/:/^[EW]$/).test(h))throw Error('经纬度格式或方向不合法');
+ const d=Number(t.slice(0,n)),m=Number(t.slice(n)),v=d+m/60;
+ if(m>=60||d>lim||(d===lim&&m>0))throw Error('分须小于 60，纬度和经度不能超过 90°、180°');
+ return {deg:((h==='S'||h==='W'?-1:1)*v).toFixed(7),desc:d+'° '+m+'′ '+h}
+}
+function parse(s){
+ const match=/^\$([\x20-\x23\x25-\x29\x2b-\x7e]{1,150})\*([0-9A-F]{2})$/i.exec(s.trim());
+ if(!match||xor(match[1])!==match[2].toUpperCase())throw Error('报文不完整或校验错误');
+ const f=match[1].split(',');
+ if(!/^[A-Z]{2}RMC$/.test(f[0])||f.length<10)throw Error('需要完整的 RMC 位置字段');
+ if(f[2]!=='A'||f[12]==='N')throw Error('定位无效，不能沿用上一帧');
+ if(!/^([01]\d|2[0-3])[0-5]\d[0-5]\d(\.\d+)?$/.test(f[1]))throw Error('UTC 时间无效');
+ const dm=/^([0-9]{2})([0-9]{2})([0-9]{2})$/.exec(f[9]);
+ if(!dm)throw Error('日期格式须为 ddmmyy');
+ const day=+dm[1],mon=+dm[2],yr=2000+Number(dm[3]);
+ if(mon<1||mon>12||day<1||day>new Date(Date.UTC(yr,mon,0)).getUTCDate())throw Error('日期无效');
+ return [coord(f[3],f[4],true),coord(f[5],f[6],false),f[1],f[0]]
+}
+function show(s){
+ $('msg').value=s;
+ try{
+  const [a,b,utc,type]=parse(s);
+  $('res').className='result';$('pos').textContent=a.deg+'°, '+b.deg+'°';
+  $('detail').textContent=type+'　UTC '+utc.slice(0,2)+':'+utc.slice(2,4)+':'+utc.slice(4)+'　·　A 有效　·　校验通过';
+  $('calc').textContent=a.desc+'　/　'+b.desc+'　（纬度在前）'
+ }catch(e){$('res').className='result err';$('pos').textContent='不采用此帧';$('detail').textContent=e.message;$('calc').textContent=''}
+}
+$('reset').onclick=()=>show(sample());$('bad').onclick=()=>show(sample().replace('1230','1231'));$('void').onclick=()=>show(sample('V'));$('south').onclick=()=>show(sample('A','S','W'));$('run').onclick=()=>show($('msg').value);show(sample());
+$('msg').addEventListener('input',()=>{
+ $('res').className='result'; $('pos').textContent='等待解析';
+ $('detail').textContent='输入已改变，点击解析后查看结果。'; $('calc').textContent='';
+});
+let stream;const v=document.querySelector('video');
+function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;v.hidden=true;$('start').disabled=false;$('stop').disabled=true;$('stat').textContent='预览已关闭'}
+$('start').onclick=async()=>{
+ $('start').disabled=true;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});v.srcObject=stream;v.hidden=false;await v.play();$('stop').disabled=false;stream.getVideoTracks()[0].onended=stop;$('stat').textContent='本机视频　'+v.videoWidth+' × '+v.videoHeight+'　请检查连续画面。'}
+ catch(e){stop();$('stat').textContent='未获得视频。检查摄像头占用、权限及浏览器支持。'}
+};$('stop').onclick=stop;window.addEventListener('pagehide',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden && stream)stop()})
+</script></html>
